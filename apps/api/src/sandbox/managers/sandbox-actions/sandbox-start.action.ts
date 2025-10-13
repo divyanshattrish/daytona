@@ -206,14 +206,9 @@ export class SandboxStartAction extends SandboxAction {
       entrypoint = this.getEntrypointFromDockerfile(sandbox.buildInfo.dockerfileContent)
     }
 
-    let metadata: { [key: string]: string } | undefined = undefined
-    if (organization) {
-      metadata = {
-        limitNetworkEgress: String(organization.sandboxLimitedNetworkEgress),
-        organizationId: organization.id,
-        organizationName: organization.name,
-        sandboxName: sandbox.name,
-      }
+    const metadata = {
+      ...organization?.sandboxMetadata,
+      sandboxName: sandbox.name,
     }
 
     await runnerAdapter.createSandbox(sandbox, registry, entrypoint, metadata)
@@ -308,12 +303,7 @@ export class SandboxStartAction extends SandboxAction {
 
       const runnerAdapter = await this.runnerAdapterFactory.create(runner)
 
-      let metadata: { [key: string]: string } | undefined = undefined
-      if (organization) {
-        metadata = {
-          limitNetworkEgress: String(organization.sandboxLimitedNetworkEgress),
-        }
-      }
+      const metadata: { [key: string]: string } | undefined = organization?.sandboxMetadata
 
       try {
         await runnerAdapter.startSandbox(sandbox.id, metadata)
@@ -695,14 +685,9 @@ export class SandboxStartAction extends SandboxAction {
 
     sandbox.snapshot = validBackup
 
-    let metadata: { [key: string]: string } | undefined = undefined
-    if (organization) {
-      metadata = {
-        limitNetworkEgress: String(organization.sandboxLimitedNetworkEgress),
-        organizationId: organization.id,
-        organizationName: organization.name,
-        sandboxName: sandbox.name,
-      }
+    const metadata = {
+      ...organization?.sandboxMetadata,
+      sandboxName: sandbox.name,
     }
 
     await runnerAdapter.createSandbox(sandbox, registry, undefined, metadata)
