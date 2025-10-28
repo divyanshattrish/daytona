@@ -64,7 +64,7 @@ import {
   PER_SANDBOX_LIMIT_MESSAGE,
 } from '../../common/constants/error-messages'
 import { LockableEntity } from '../../common/services/lockable-entity.service'
-import { customAlphabet as customNanoid, urlAlphabet } from 'nanoid'
+import { customAlphabet as customNanoid, nanoid, urlAlphabet } from 'nanoid'
 import { WithInstrumentation } from '../../common/decorators/otel.decorator'
 
 const DEFAULT_CPU = 1
@@ -1015,6 +1015,8 @@ export class SandboxService extends LockableEntity {
 
         sandbox.pending = true
         sandbox.desiredState = SandboxDesiredState.STARTED
+        sandbox.authToken = nanoid(32).toLocaleLowerCase()
+
         await this.sandboxRepository.save(sandbox)
 
         this.eventEmitter.emit(SandboxEvents.STARTED, new SandboxStartedEvent(sandbox))
@@ -1078,6 +1080,19 @@ export class SandboxService extends LockableEntity {
     await this.sandboxRepository.save(sandbox)
 
     return sandbox
+  }
+
+  async updateLastActivityAt(sandboxId: string, lastActivityAt: Date): Promise<void> {
+    const sandbox = await this.sandboxRepository.findOne({
+      where: { id: sandboxId },
+    })
+
+    if (!sandbox) {
+      throw new NotFoundException(`Sandbox with ID ${sandboxId} not found`)
+    }
+
+    sandbox.lastActivityAt = lastActivityAt
+    await this.sandboxRepository.save(sandbox)
   }
 
   private getValidatedOrDefaultRegion(region?: string): string {
