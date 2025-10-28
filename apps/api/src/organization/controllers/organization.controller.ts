@@ -44,6 +44,8 @@ import { EmailUtils } from '../../common/utils/email.util'
 import { OrganizationUsageService } from '../services/organization-usage.service'
 import { OrganizationSandboxDefaultLimitedNetworkEgressDto } from '../dto/organization-sandbox-default-limited-network-egress.dto'
 import { RequireFlagsEnabled } from '@openfeature/nestjs-sdk'
+import { OrGuard } from '../../auth/or.guard'
+import { OtelProxyGuard } from '../../auth/otel-proxy.guard'
 
 @ApiTags('organizations')
 @Controller('organizations')
@@ -441,6 +443,32 @@ export class OrganizationController {
     const organization = await this.organizationService.findBySandboxId(sandboxId)
     if (!organization) {
       throw new NotFoundException(`Organization with sandbox ID ${sandboxId} not found`)
+    }
+
+    return OrganizationDto.fromOrganization(organization)
+  }
+
+  @Get('/by-sandbox-auth-token/:authToken')
+  @ApiOperation({
+    summary: 'Get organization by sandbox auth token',
+    operationId: 'getOrganizationBySandboxAuthToken',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Organization',
+    type: OrganizationDto,
+  })
+  @ApiParam({
+    name: 'authToken',
+    description: 'Sandbox Auth Token',
+    type: 'string',
+  })
+  @RequiredApiRole([SystemRole.ADMIN, 'otel-proxy'])
+  @UseGuards(CombinedAuthGuard, OrGuard([SystemActionGuard, OtelProxyGuard]))
+  async getBySandboxAuthToken(@Param('authToken') authToken: string): Promise<OrganizationDto> {
+    const organization = await this.organizationService.findBySandboxAuthToken(authToken)
+    if (!organization) {
+      throw new NotFoundException(`Organization with sandbox auth token ${authToken} not found`)
     }
 
     return OrganizationDto.fromOrganization(organization)

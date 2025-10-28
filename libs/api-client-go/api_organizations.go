@@ -150,6 +150,19 @@ type OrganizationsAPI interface {
 	GetOrganizationExecute(r OrganizationsAPIGetOrganizationRequest) (*Organization, *http.Response, error)
 
 	/*
+		GetOrganizationBySandboxAuthToken Get organization by sandbox auth token
+
+		@param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
+		@param authToken Sandbox Auth Token
+		@return OrganizationsAPIGetOrganizationBySandboxAuthTokenRequest
+	*/
+	GetOrganizationBySandboxAuthToken(ctx context.Context, authToken string) OrganizationsAPIGetOrganizationBySandboxAuthTokenRequest
+
+	// GetOrganizationBySandboxAuthTokenExecute executes the request
+	//  @return Organization
+	GetOrganizationBySandboxAuthTokenExecute(r OrganizationsAPIGetOrganizationBySandboxAuthTokenRequest) (*Organization, *http.Response, error)
+
+	/*
 		GetOrganizationBySandboxId Get organization by sandbox ID
 
 		@param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
@@ -1311,6 +1324,108 @@ func (a *OrganizationsAPIService) GetOrganizationExecute(r OrganizationsAPIGetOr
 
 	localVarPath := localBasePath + "/organizations/{organizationId}"
 	localVarPath = strings.Replace(localVarPath, "{"+"organizationId"+"}", url.PathEscape(parameterValueToString(r.organizationId, "organizationId")), -1)
+
+	localVarHeaderParams := make(map[string]string)
+	localVarQueryParams := url.Values{}
+	localVarFormParams := url.Values{}
+
+	// to determine the Content-Type header
+	localVarHTTPContentTypes := []string{}
+
+	// set Content-Type header
+	localVarHTTPContentType := selectHeaderContentType(localVarHTTPContentTypes)
+	if localVarHTTPContentType != "" {
+		localVarHeaderParams["Content-Type"] = localVarHTTPContentType
+	}
+
+	// to determine the Accept header
+	localVarHTTPHeaderAccepts := []string{"application/json"}
+
+	// set Accept header
+	localVarHTTPHeaderAccept := selectHeaderAccept(localVarHTTPHeaderAccepts)
+	if localVarHTTPHeaderAccept != "" {
+		localVarHeaderParams["Accept"] = localVarHTTPHeaderAccept
+	}
+	req, err := a.client.prepareRequest(r.ctx, localVarPath, localVarHTTPMethod, localVarPostBody, localVarHeaderParams, localVarQueryParams, localVarFormParams, formFiles)
+	if err != nil {
+		return localVarReturnValue, nil, err
+	}
+
+	localVarHTTPResponse, err := a.client.callAPI(req)
+	if err != nil || localVarHTTPResponse == nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	localVarBody, err := io.ReadAll(localVarHTTPResponse.Body)
+	localVarHTTPResponse.Body.Close()
+	localVarHTTPResponse.Body = io.NopCloser(bytes.NewBuffer(localVarBody))
+	if err != nil {
+		return localVarReturnValue, localVarHTTPResponse, err
+	}
+
+	if localVarHTTPResponse.StatusCode >= 300 {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: localVarHTTPResponse.Status,
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	err = a.client.decode(&localVarReturnValue, localVarBody, localVarHTTPResponse.Header.Get("Content-Type"))
+	if err != nil {
+		newErr := &GenericOpenAPIError{
+			body:  localVarBody,
+			error: err.Error(),
+		}
+		return localVarReturnValue, localVarHTTPResponse, newErr
+	}
+
+	return localVarReturnValue, localVarHTTPResponse, nil
+}
+
+type OrganizationsAPIGetOrganizationBySandboxAuthTokenRequest struct {
+	ctx        context.Context
+	ApiService OrganizationsAPI
+	authToken  string
+}
+
+func (r OrganizationsAPIGetOrganizationBySandboxAuthTokenRequest) Execute() (*Organization, *http.Response, error) {
+	return r.ApiService.GetOrganizationBySandboxAuthTokenExecute(r)
+}
+
+/*
+GetOrganizationBySandboxAuthToken Get organization by sandbox auth token
+
+	@param ctx context.Context - for authentication, logging, cancellation, deadlines, tracing, etc. Passed from http.Request or context.Background().
+	@param authToken Sandbox Auth Token
+	@return OrganizationsAPIGetOrganizationBySandboxAuthTokenRequest
+*/
+func (a *OrganizationsAPIService) GetOrganizationBySandboxAuthToken(ctx context.Context, authToken string) OrganizationsAPIGetOrganizationBySandboxAuthTokenRequest {
+	return OrganizationsAPIGetOrganizationBySandboxAuthTokenRequest{
+		ApiService: a,
+		ctx:        ctx,
+		authToken:  authToken,
+	}
+}
+
+// Execute executes the request
+//
+//	@return Organization
+func (a *OrganizationsAPIService) GetOrganizationBySandboxAuthTokenExecute(r OrganizationsAPIGetOrganizationBySandboxAuthTokenRequest) (*Organization, *http.Response, error) {
+	var (
+		localVarHTTPMethod  = http.MethodGet
+		localVarPostBody    interface{}
+		formFiles           []formFile
+		localVarReturnValue *Organization
+	)
+
+	localBasePath, err := a.client.cfg.ServerURLWithContext(r.ctx, "OrganizationsAPIService.GetOrganizationBySandboxAuthToken")
+	if err != nil {
+		return localVarReturnValue, nil, &GenericOpenAPIError{error: err.Error()}
+	}
+
+	localVarPath := localBasePath + "/organizations/by-sandbox-auth-token/{authToken}"
+	localVarPath = strings.Replace(localVarPath, "{"+"authToken"+"}", url.PathEscape(parameterValueToString(r.authToken, "authToken")), -1)
 
 	localVarHeaderParams := make(map[string]string)
 	localVarQueryParams := url.Values{}

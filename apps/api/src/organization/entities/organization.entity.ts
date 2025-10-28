@@ -166,7 +166,6 @@ export class Organization {
       organizationId: this.id,
       organizationName: this.name,
       limitNetworkEgress: String(this.sandboxLimitedNetworkEgress),
-      otelConfig: this._experimentalConfig?.otel ? JSON.stringify(this._experimentalConfig.otel) : undefined,
     }
   }
 }

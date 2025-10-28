@@ -13,7 +13,6 @@ import (
 
 	common_proxy "github.com/daytonaio/common-go/pkg/proxy"
 	"github.com/daytonaio/daemon/internal"
-	"github.com/daytonaio/daemon/pkg/telemetry"
 	"github.com/daytonaio/daemon/pkg/toolbox/computeruse"
 	"github.com/daytonaio/daemon/pkg/toolbox/computeruse/manager"
 	"github.com/daytonaio/daemon/pkg/toolbox/config"
@@ -38,10 +37,12 @@ import (
 )
 
 type server struct {
-	WorkDir     string
-	ComputerUse computeruse.IComputerUse
-	SandboxId   string
-	telemetry   Telemetry
+	WorkDir      string
+	ComputerUse  computeruse.IComputerUse
+	SandboxId    string
+	otelEndpoint string
+	authToken    string
+	telemetry    Telemetry
 }
 
 type Telemetry struct {
@@ -58,11 +59,18 @@ type UserHomeDirResponse struct {
 	Dir string `json:"dir"`
 } // @name UserHomeDirResponse
 
-func NewServer(workDir string, sandboxId string) *server {
+type ServerConfig struct {
+	WorkDir      string
+	SandboxId    string
+	OtelEndpoint string
+}
+
+func NewServer(config ServerConfig) *server {
 	return &server{
-		WorkDir:   workDir,
-		SandboxId: sandboxId,
-		telemetry: Telemetry{},
+		WorkDir:      config.WorkDir,
+		SandboxId:    config.SandboxId,
+		otelEndpoint: config.OtelEndpoint,
+		telemetry:    Telemetry{},
 	}
 }
 
@@ -121,52 +129,24 @@ func (s *server) Start() error {
 	r.GET("/user-home-dir", s.GetUserHomeDir)
 	r.GET("/work-dir", s.GetWorkDir)
 
-	r.POST("/start-telemetry", func(ctx *gin.Context) {
+	// Init telemetry endpoint when auth token is provided
+	r.POST("/auth-token", func(ctx *gin.Context) {
 		var req struct {
-			Endpoint string            `json:"endpoint" binding:"required,url"`
-			Headers  map[string]string `json:"headers"`
+			Token string `json:"token" binding:"required"`
 		}
 		if err := ctx.ShouldBindJSON(&req); err != nil {
 			ctx.AbortWithError(http.StatusBadRequest, err)
 			return
 		}
 
-		config := telemetry.Config{
-			ServiceName: otelServiceName,
-			Endpoint:    req.Endpoint,
-			Headers:     req.Headers,
-		}
+		s.authToken = req.Token
 
-		// Initialize OpenTelemetry logging
-		telemetryContext := context.Background()
-		lp, err := telemetry.InitLogger(telemetryContext, config)
+		err := s.initTelemetry(ctx.Request.Context(), otelServiceName)
 		if err != nil {
-			ctx.AbortWithError(http.StatusInternalServerError, fmt.Errorf("failed to initialize logger: %w", err))
+			ctx.AbortWithError(http.StatusBadRequest, err)
 			return
 		}
 
-		// Initialize OpenTelemetry metrics
-		mp, err := telemetry.InitMetrics(ctx, config)
-		if err != nil {
-			ctx.AbortWithError(http.StatusInternalServerError, fmt.Errorf("failed to initialize metrics: %w", err))
-			defer lp.Shutdown(telemetryContext)
-			return
-		}
-
-		// Initialize OpenTelemetry tracing
-		tp, err := telemetry.InitTracer(ctx, config)
-		if err != nil {
-			defer lp.Shutdown(telemetryContext)
-			defer mp.Shutdown(telemetryContext)
-			ctx.AbortWithError(http.StatusInternalServerError, fmt.Errorf("failed to initialize tracer: %w", err))
-			return
-		}
-
-		s.telemetry.TracerProvider = tp
-		s.telemetry.MeterProvider = mp
-		s.telemetry.Logger = lp
-
-		log.Info("Telemetry initialized successfully")
 		ctx.JSON(http.StatusOK, gin.H{
 			"message": "Telemetry initialized successfully",
 		})
