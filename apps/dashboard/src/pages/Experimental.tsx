@@ -22,7 +22,9 @@ const Experimental: React.FC = () => {
       return []
     }
 
-    return config['otel']?.headers || []
+    return config['otel']?.headers
+      ? Object.entries(config['otel']?.headers).map(([key, value]) => ({ key, value: value as string }))
+      : []
   })
   const [newHeader, setNewHeader] = useState<{ key: string; value: string }>({ key: '', value: '' })
   const [endpoint, setEndpoint] = useState(() => {

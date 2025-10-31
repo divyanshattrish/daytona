@@ -5,6 +5,7 @@ package proxy
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/url"
@@ -18,15 +19,16 @@ import (
 
 func (p *Proxy) GetProxyTarget(ctx *gin.Context) (*url.URL, map[string]string, error) {
 	// Extract sandbox token from header
-	sandboxAuthToken, ok := ctx.Get("sandbox-auth-token")
-	if !ok {
+	sandboxAuthToken := ctx.GetHeader("sandbox-auth-token")
+	if sandboxAuthToken == "" {
 		ctx.Error(common_errors.NewUnauthorizedError(errors.New("sandbox auth token is missing")))
 		return nil, nil, errors.New("sandbox auth token is missing")
 	}
 
 	ctx.Request.Header.Del("sandbox-auth-token")
 
-	otelEndpoint, err := p.getOrganizationOtelEndpoint(ctx.Request.Context(), sandboxAuthToken.(string))
+	otelEndpoint, err := p.getOrganizationOtelEndpoint(ctx.Request.Context(), sandboxAuthToken)
+
 	if err != nil {
 		// Don't fail the request. Treat like there is no org otel endpoint
 		log.Warn("Failed to get organization OTEL endpoint: ", err)
@@ -70,8 +72,13 @@ func (p *Proxy) getOrganizationOtelEndpoint(ctx context.Context, authToken strin
 
 	if organization.ExperimentalConfig != nil {
 		if otel, ok := organization.ExperimentalConfig["otel"]; ok {
-			if orgEndpoint, ok := otel.(OtelEndpoint); ok {
-				endpoint = &orgEndpoint
+			var otelEndpoint OtelEndpoint
+			stringedOtel, err := json.Marshal(otel)
+			if err == nil {
+				err = json.Unmarshal(stringedOtel, &otelEndpoint)
+				if err == nil {
+					endpoint = &otelEndpoint
+				}
 			}
 		}
 	}
